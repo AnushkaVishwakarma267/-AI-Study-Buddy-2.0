@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Buddy — Smart Learning Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated Cosmic Aurora Background -->
+  <div class="aurora-canvas">
+    <div class="aurora-blob blob-purple"></div>
+    <div class="aurora-blob blob-blue"></div>
+    <div class="aurora-blob blob-pink"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- ==================== MINI-RAIL + EXPANDABLE SIDEBAR ==================== -->
+    <aside class="sidebar" id="sidebar">
+      <!-- Top Toggle & Brand -->
+      <div class="sidebar-header">
+        <button class="rail-icon-btn toggle-btn" id="toggleSidebarBtn" title="Expand / Collapse Sidebar">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="brand-title expand-only">
+          <span class="brand-dot"></span>
+          <span>AI Study Buddy</span>
+        </div>
+      </div>
+
+      <!-- New Chat Button -->
+      <button class="new-chat-pill" id="newSessionBtn" data-tooltip="New Chat">
+        <i class="fa-solid fa-plus"></i>
+        <span class="expand-only">New Chat</span>
+      </button>
+
+      <!-- Workspace Sections -->
+      <nav class="sidebar-nav">
+        <span class="nav-group-label expand-only">WORKSPACE</span>
+
+        <button class="nav-item active" data-view="chat" data-tooltip="Study Chat">
+          <div class="nav-icon"><i class="fa-solid fa-comment-dots"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Study Chat</strong>
+            <small>Ask &amp; learn</small>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="quizzes" data-tooltip="Tests & Quizzes">
+          <div class="nav-icon"><i class="fa-solid fa-trophy"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Tests &amp; Quizzes</strong>
+            <small id="quizCountLabel">Past scores &amp; retakes</small>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="notes" data-tooltip="Uploaded PDFs & Notes">
+          <div class="nav-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div class="nav-text expand-only">
+            <strong>PDFs &amp; Notes</strong>
+            <small id="notesCountLabel">Summaries &amp; files</small>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="revision" data-tooltip="Revision Planner">
+          <div class="nav-icon"><i class="fa-solid fa-calendar-check"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Revision Plan</strong>
+            <small>Study checklists</small>
+          </div>
+        </button>
+
+        <!-- Recents Icon (Only visible when collapsed) -->
+        <button class="nav-item collapse-only" id="recentsRailBtn" data-tooltip="Recent Chats">
+          <div class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+        </button>
+      </nav>
+
+      <!-- Recents Expanded List -->
+      <div class="recents-expanded expand-only">
+        <span class="nav-group-label">RECENTS</span>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <!-- Footer Session Pill -->
+      <div class="sidebar-footer">
+        <div class="session-pill" title="Active Session">
+          <span class="pulse-indicator"></span>
+          <span class="expand-only" id="sessionIdDisplay">sess_...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN STAGE ==================== -->
+    <main class="main-stage">
+      <!-- Top Bar -->
+      <header class="minimal-topbar">
+        <div class="topbar-brand-group">
+          <div class="topbar-app-title">
+            <span class="title-spark"><i class="fa-solid fa-graduation-cap"></i></span>
+            <span class="app-name">AI Study Buddy</span>
+          </div>
+          <span class="divider-slash">/</span>
+          <div class="view-indicator" id="activeViewPill">
+            <i class="fa-solid fa-comment-dots"></i>
+            <span>Study Chat</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="status-chip" id="backendStatus">
+            <span class="chip-dot"></span> Demo Mode
+          </div>
+
+          <button id="openAuthBtn" class="topbar-auth-btn" onclick="handleAuthBtnClick()">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span id="authBtnLabel">Sign In</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== VIEW 1: GEMINI-STYLE MINIMAL CHAT ==================== -->
+      <section class="workspace-view active" id="view-chat">
+        <div class="chat-scroll-area" id="chatFeed">
+          <!-- Center Welcome -->
+          <div class="minimal-hero" id="welcomeScreen">
+            <div class="gem-orb">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <h1>Hello, ready to study?</h1>
+            <p>Upload a PDF with <strong>+</strong> or ask anything below.</p>
+          </div>
+
+          <!-- Conversation Feed -->
+          <div class="messages-container" id="messagesContainer"></div>
+        </div>
+
+        <!-- Gemini-Style Rounded Pill Composer -->
+        <div class="gemini-composer-dock">
+          <div class="attached-file-tray" id="attachmentsBar" style="display: none;"></div>
+
+          <!-- Plus (+) Action Popover Menu -->
+          <div class="plus-popover" id="plusPopover">
+            <label class="popover-option">
+              <i class="fa-solid fa-file-arrow-up"></i>
+              <span>Upload PDF / TXT Notes</span>
+              <input type="file" id="notesFileInput" accept=".pdf,.txt" hidden />
+            </label>
+            <button type="button" class="popover-option quick-action" data-action="summary">
+              <i class="fa-solid fa-align-left"></i>
+              <span>Summarize Notes</span>
+            </button>
+            <button type="button" class="popover-option quick-action" data-action="quiz">
+              <i class="fa-solid fa-circle-question"></i>
+              <span>Generate MCQ Test</span>
+            </button>
+            <button type="button" class="popover-option quick-action" data-action="revision">
+              <i class="fa-solid fa-calendar-day"></i>
+              <span>Create Revision Plan</span>
+            </button>
+          </div>
+
+          <!-- Rounded Pill Box -->
+          <div class="gemini-pill-bar">
+            <button type="button" class="plus-circle-btn" id="plusMenuBtn" title="Upload PDF or Quick Actions">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+
+            <textarea
+              id="studyPromptInput"
+              rows="1"
+              placeholder="Ask AI Study Buddy anything or paste your notes..."
+            ></textarea>
+
+            <button type="button" class="send-circle-btn" id="sendStudyBtn" title="Send Message">
+              <i class="fa-solid fa-arrow-up"></i>
+            </button>
+          </div>
+
+          <p class="ai-disclaimer">
+            AI Study Buddy can make mistakes. Verify important exam concepts with your notes.
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: TESTS & QUIZZES VAULT ==================== -->
+      <section class="workspace-view vault-view" id="view-quizzes">
+        <div class="vault-container">
+          <div class="vault-header">
+            <div>
+              <h2><i class="fa-solid fa-trophy"></i> Tests &amp; Quizzes</h2>
+              <p>All your attempted tests, scores, and practice quizzes.</p>
+            </div>
+            <button class="glow-action-btn" onclick="switchView('chat')">
+              <i class="fa-solid fa-plus"></i> New Test
+            </button>
+          </div>
+          <div class="cards-grid" id="quizVaultGrid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: UPLOADED PDFs & NOTES ==================== -->
+      <section class="workspace-view vault-view" id="view-notes">
+        <div class="vault-container">
+          <div class="vault-header">
+            <div>
+              <h2><i class="fa-solid fa-file-pdf"></i> PDFs &amp; Notes Library</h2>
+              <p>Your uploaded study PDFs and AI-generated summaries.</p>
+            </div>
+            <button class="glow-action-btn" onclick="switchView('chat')">
+              <i class="fa-solid fa-upload"></i> Upload PDF
+            </button>
+          </div>
+          <div class="cards-grid" id="notesVaultGrid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: REVISION PLANNER ==================== -->
+      <section class="workspace-view vault-view" id="view-revision">
+        <div class="vault-container">
+          <div class="vault-header">
+            <div>
+              <h2><i class="fa-solid fa-calendar-check"></i> Revision Planner</h2>
+              <p>Interactive study roadmaps generated from your chapters.</p>
+            </div>
+            <button class="glow-action-btn" onclick="switchView('chat')">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> New Plan
+            </button>
+          </div>
+          <div class="cards-grid" id="revisionVaultGrid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== ATTRACTIVE SPLIT SIGN IN / SIGN UP MODAL ==================== -->
+  <div id="authModal" class="auth-overlay" onclick="if(event.target===this) closeAuthModal()">
+    <div class="auth-split-card">
+      <button type="button" class="auth-close-btn" onclick="closeAuthModal()" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <!-- Left Decorative Brand Panel -->
+      <div class="auth-brand-side">
+        <div class="auth-orb-badge">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <h3>AI Study Buddy</h3>
+        <p class="auth-brand-tagline">Your personal AI workspace for notes, quizzes, and career prep.</p>
+
+        <ul class="auth-perks-list">
+          <li><i class="fa-solid fa-cloud-arrow-up"></i><span>Sync &amp; manage all your study chats</span></li>
+          <li><i class="fa-solid fa-bolt"></i><span>Generate instant MCQs from any PDF</span></li>
+          <li><i class="fa-solid fa-file-circle-check"></i><span>ATS Resume Analyzer &amp; Builder</span></li>
+        </ul>
+      </div>
+
+      <!-- Right Form Panel -->
+      <div class="auth-form-side">
+        <div class="auth-form-header">
+          <h2 id="authModalTitle">Welcome Back</h2>
+          <p id="authModalSub">Sign in with your verified Gmail account</p>
+        </div>
+
+        <!-- Continue with Google -->
+        <div id="googleBtnContainer" class="google-btn-wrap"></div>
+
+        <div id="authDivider" class="auth-divider">
+          <span>OR CONTINUE WITH GMAIL</span>
+        </div>
+
+        <!-- Login / Sign Up Switcher -->
+        <div id="authModeTabs" class="auth-mode-tabs">
+          <button type="button" id="tabLoginBtn" class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+          <button type="button" id="tabSignupBtn" class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+        </div>
+
+        <!-- Login / Sign Up Form -->
+        <form id="authMainForm" class="auth-form" onsubmit="handleAuthSubmit(event)">
+          <div id="authNameWrap" class="auth-input-group" style="display: none;">
+            <i class="fa-regular fa-user"></i>
+            <input type="text" id="authNameInput" placeholder="Full Name" />
+          </div>
+
+          <div class="auth-input-group">
+            <i class="fa-regular fa-envelope"></i>
+            <input type="email" id="authEmailInput" placeholder="yourname@gmail.com" required />
+          </div>
+
+          <div class="auth-input-group">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="authPassInput" placeholder="Password (min 6 characters)" required />
+            <button type="button" class="toggle-pass-btn" onclick="toggleAuthPassword()" title="Show/Hide Password">
+              <i id="passEyeIcon" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+
+          <button type="submit" id="authActionBtn" class="auth-primary-btn">Login</button>
+        </form>
+
+        <!-- OTP Verification Form -->
+        <form id="authOtpForm" class="auth-form" style="display: none;" onsubmit="handleOtpSubmit(event)">
+          <p class="auth-otp-hint">Enter the 6-digit verification code sent to your Gmail (or check terminal):</p>
+          <input type="text" id="authOtpCode" class="auth-otp-input" maxlength="6" placeholder="000000" required />
+          <button type="submit" class="auth-primary-btn success">Verify &amp; Complete Sign Up</button>
+        </form>
+
+        <p id="authFeedback" class="auth-feedback"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

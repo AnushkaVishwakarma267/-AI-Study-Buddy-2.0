@@ -10,3 +10,7 @@ node_modules/
 
 uploads/*
 !uploads/.gitkeep
+# Local database files
+*.db
+*.db-shm
+*.db-wal

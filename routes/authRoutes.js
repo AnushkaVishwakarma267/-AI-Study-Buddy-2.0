@@ -27,12 +27,6 @@ function publicUser(user) {
 }
 
 function sendOtpEmail(toEmail, otp) {
-  if (!process.env.SMTP_EMAIL || !process.env.SMTP_APP_PASSWORD) {
-    const error = new Error('Email verification is not configured.');
-    error.status = 503;
-    throw error;
-  }
-
   const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -64,16 +58,32 @@ router.post('/signup', validateBody((body) => {
   const password = String(req.body.password);
 
   try {
-    if (!process.env.SMTP_EMAIL || !process.env.SMTP_APP_PASSWORD) {
-      return res.status(503).json({ error: 'Email verification is not configured.' });
-    }
-
     const existing = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (existing?.is_verified === 1) {
       return res.status(409).json({ error: 'This email is already registered. Please sign in.' });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
+
+    // Direct instant verification when SMTP email is not configured on cloud hosting
+    if (!process.env.SMTP_EMAIL || !process.env.SMTP_APP_PASSWORD) {
+      let user;
+      if (existing) {
+        db.prepare(`
+          UPDATE users SET name = ?, password_hash = ?, is_verified = 1,
+            otp_code = NULL, otp_hash = NULL, otp_expires_at = NULL WHERE id = ?
+        `).run(name, passwordHash, existing.id);
+        user = db.prepare('SELECT * FROM users WHERE id = ?').get(existing.id);
+      } else {
+        const info = db.prepare(`
+          INSERT INTO users (name, email, password_hash, is_verified)
+          VALUES (?, ?, ?, 1)
+        `).run(name, email, passwordHash);
+        user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+      }
+      return res.json({ token: createToken(user), user: publicUser(user) });
+    }
+
     const otp = String(crypto.randomInt(100000, 1000000));
     const otpHash = await bcrypt.hash(otp, 10);
     const otpExpires = Date.now() + 10 * 60 * 1000;
@@ -91,17 +101,7 @@ router.post('/signup', validateBody((body) => {
       `).run(name, email, passwordHash, otpHash, otpExpires);
     }
 
-    try {
-      await sendOtpEmail(email, otp);
-    } catch (error) {
-      db.prepare(
-        'UPDATE users SET otp_hash = NULL, otp_expires_at = NULL WHERE email = ?'
-      ).run(email);
-      if (error.status === 503) {
-        return res.status(503).json({ error: error.message });
-      }
-      return next(error);
-    }
+    await sendOtpEmail(email, otp);
 
     return res.json({
       requiresOtp: true,

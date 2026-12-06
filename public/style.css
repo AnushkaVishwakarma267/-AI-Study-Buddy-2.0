@@ -3753,3 +3753,91 @@ body {
     color: #111 !important;
   }
 }
+
+
+
+
+/* === Cosmic Aurora Universal Form, Card & Grid Polish === */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+main select,
+main textarea,
+.main-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+.main-content select,
+.main-content textarea {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  background: rgba(15, 23, 42, 0.85) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(139, 92, 246, 0.35) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  font-family: inherit !important;
+  font-size: 0.92rem !important;
+  line-height: 1.5 !important;
+  margin-top: 6px !important;
+  margin-bottom: 14px !important;
+  display: block !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+main input:focus,
+main select:focus,
+main textarea:focus,
+.main-content input:focus,
+.main-content select:focus,
+.main-content textarea:focus {
+  outline: none !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2) !important;
+}
+
+main textarea,
+.main-content textarea {
+  min-height: 92px !important;
+  resize: vertical !important;
+}
+
+main label,
+.main-content label {
+  display: block !important;
+  width: 100% !important;
+  color: #cbd5e1 !important;
+  font-size: 0.86rem !important;
+  font-weight: 500 !important;
+  margin-bottom: 4px !important;
+}
+
+/* Fix inline/overlapping grid rows inside Resume Draft & forms */
+main form > div,
+.main-content form > div,
+[id*="career"] form > div,
+[id*="resume"] form > div {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important;
+  gap: 12px 16px !important;
+  align-items: start !important;
+  margin-bottom: 8px !important;
+}
+
+/* Keep action button rows horizontal and neat */
+main form > div:last-child,
+.main-content form > div:last-child {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  margin-top: 12px !important;
+}
+
+/* Style file inputs cleanly */
+main input[type="file"],
+.main-content input[type="file"] {
+  background: rgba(15, 23, 42, 0.65) !important;
+  color: #cbd5e1 !important;
+  border: 1px dashed rgba(139, 92, 246, 0.45) !important;
+  border-radius: 10px !important;
+  padding: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}

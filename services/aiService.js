@@ -1,6 +1,6 @@
 const { GoogleGenAI } = require('@google/genai');
 
-const PRIMARY_MODEL = 'gemini-2.5-flash-lite';
+const PRIMARY_MODEL = 'gemini-2.5-flash';
 const BACKUP_MODEL = 'gemini-2.5-flash';
 const AI_TIMEOUT_MS = 25000;
 const AI_LAB_TOTAL_TIMEOUT_MS = 60000;

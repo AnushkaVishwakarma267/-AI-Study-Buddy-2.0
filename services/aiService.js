@@ -224,45 +224,42 @@ function getAIClient() {
 }
 
 async function callGeminiWithRetry(contents, ai, config) {
-  const retryDelays = [1500, 3000, 5000];
+  const apiKey = process.env.GEMINI_API_KEY;
+  const models = [PRIMARY_MODEL, BACKUP_MODEL];
   let lastError;
 
-  for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
-    try {
-      const response = await ai.models.generateContent({
-        model: PRIMARY_MODEL,
-        contents,
-        ...(config ? { config } : {}),
-      });
-      return response.text || '';
-    } catch (error) {
-      lastError = error;
-      const message = String(error?.message || '');
-      const isTemporaryBusy =
-        error?.status === 503 ||
-        error?.status === 429 ||
-        message.includes('503') ||
-        message.includes('UNAVAILABLE') ||
-        message.includes('high demand');
-
-      if (isTemporaryBusy && attempt < retryDelays.length) {
-        await sleep(retryDelays[attempt]);
-        continue;
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const body = { contents };
+        if (config) body.generationConfig = config;
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          console.error("Gemini HTTP Error:", model, res.status, JSON.stringify(data));
+          const err = new Error(data?.error?.message || "Gemini API error");
+          err.status = res.status;
+          throw err;
+        }
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      } catch (error) {
+        lastError = error;
+        if (error?.status === 503 || error?.status === 429) {
+          await sleep(1500);
+          continue;
+        }
+        break;
       }
-      break;
     }
   }
-
-  try {
-    const response = await ai.models.generateContent({
-      model: BACKUP_MODEL,
-      contents,
-      ...(config ? { config } : {}),
-    });
-    return response.text || '';
-  } catch {
-    throw lastError || new Error('AI provider request failed.');
-  }
+  throw lastError || new Error("AI provider request failed.");
 }
 
 async function generateAILabResponse(
